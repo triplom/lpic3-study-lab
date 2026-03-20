@@ -1,12 +1,15 @@
-# LPIC-3 Study Lab
+# LPIC-3 & LPIC-OT Study Lab
 
-A comprehensive, hands-on study repository for all four **LPIC-3** specialty certifications. Labs are designed to run on **Kali Linux** using tools available out-of-the-box or easily installed via `apt`.
+A comprehensive, hands-on study repository for LPI certifications. Labs are designed to run on **Kali Linux** using tools available out-of-the-box or easily installed via `apt`.
 
-> **Prerequisite:** Active LPIC-2 certification is required before sitting any LPIC-3 exam.
+> **LPIC-3 Prerequisite:** Active LPIC-2 certification is required before sitting any LPIC-3 exam.
+> **LPIC-OT Prerequisite:** None required (LPIC-1 equivalent experience recommended).
 
 ---
 
-## The LPIC-3 Program
+## Certifications Covered
+
+### LPIC-3: Advanced Linux Professional
 
 LPIC-3 is the **highest level** of LPI's multi-level professional certification program. Each specialty is an independent certification — passing any one exam grants you the LPIC-3 designation for that domain.
 
@@ -16,6 +19,14 @@ LPIC-3 is the **highest level** of LPI's multi-level professional certification 
 | [305-300](./LPIC-3-305-Virtualization/) | Virtualization & Containerization | KVM/libvirt, Docker, LXC, Vagrant, cloud-init | **2nd** |
 | [300-300](./LPIC-3-300-Mixed-Environments/) | Mixed Environments | Samba, Active Directory, FreeIPA, NFS | **3rd** |
 | [306-300](./LPIC-3-306-HighAvailability/) | High Availability & Storage Clusters | Pacemaker, DRBD, Ceph, GlusterFS, LVM, RAID | **4th** |
+
+### LPIC-OT: Open Technology Track
+
+LPIC-OT certifications focus on modern cloud-native and DevOps tooling. No LPIC prerequisite required.
+
+| Exam Code | Title | Weight Areas | Track |
+|-----------|-------|-------------|-------|
+| [701-200](./LPIC-OT-701-DevOps/) | DevOps Tools Engineer | Git, Docker/Podman, Kubernetes, Helm, Prometheus, Security | Open Technology |
 
 ---
 
@@ -71,7 +82,14 @@ lpic3-study-lab/
 │   └── labs/README.md                 ← Hands-on labs
 ├── LPIC-3-305-Virtualization/         ← Same structure
 ├── LPIC-3-300-Mixed-Environments/     ← Same structure
-└── LPIC-3-306-HighAvailability/       ← Same structure
+├── LPIC-3-306-HighAvailability/       ← Same structure
+└── LPIC-OT-701-DevOps/                ← DevOps Tools Engineer (LPIC-OT)
+    ├── README.md
+    ├── study-plan/README.md           ← 10-week study plan
+    ├── exam-objectives/               ← 4 topic files (701–704)
+    ├── cheatsheets/                   ← Git, Docker, kubectl, PromQL, tips
+    ├── resources/                     ← Courses, official docs, practice tests
+    └── labs/README.md                 ← 7 hands-on labs
 ```
 
 ---
@@ -104,6 +122,7 @@ cat README.md
 | Virtualization | `qemu-kvm`, `libvirt-daemon`, `virsh`, `docker.io`, `lxc` |
 | High Availability | `mdadm`, `lvm2`, `corosync`, `pacemaker`, `drbd-utils` |
 | Identity / Directory | `samba`, `sssd`, `krb5-user`, `ldap-utils` |
+| DevOps / Containers | `git`, `docker`, `docker compose`, `kubectl`, `helm`, `podman`, `trivy` |
 
 ---
 
@@ -114,3 +133,4 @@ cat README.md
 - [Exam 303 Objectives](https://www.lpi.org/our-certifications/exam-303-objectives)
 - [Exam 305 Objectives](https://www.lpi.org/our-certifications/exam-305-objectives)
 - [Exam 306 Objectives](https://www.lpi.org/our-certifications/exam-306-objectives)
+- [Exam 701 Objectives](https://www.lpi.org/our-certifications/exam-701-objectives/)
