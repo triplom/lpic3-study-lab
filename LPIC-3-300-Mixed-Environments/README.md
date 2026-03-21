@@ -28,6 +28,14 @@ This exam requires a more complex lab environment:
 
 ---
 
+## Girus Warm-Up Labs
+
+> **No direct Girus mapping** for LPIC-3 300 — the exam focuses on Samba, NFS, SSSD, PAM, and Kerberos, none of which have a corresponding Girus lab.
+>
+> Use the [LPIC-3 303 Security warm-ups](../LPIC-3-303-Security/labs/girus-warmups.md) for Linux permissions and user management fundamentals before starting Labs 4-7 here.
+
+---
+
 ## Sub-sections
 
 - [Study Plan](./study-plan/README.md)

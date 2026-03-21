@@ -46,6 +46,28 @@ wg --version             # WireGuard VPN
 
 ---
 
+## Girus Warm-Up Labs
+
+Run these Girus exercises before the hands-on labs to build foundational skills.
+
+```bash
+# Linux permissions — relevant to Topic 333 (Access Control)
+girus lab start linux-permissoes-arquivos
+
+# User/group management — relevant to Topic 332 (Host Security)
+girus lab start linux-gerenciamento-usuarios
+
+# System monitoring — relevant to Topic 332 (Host Security)
+girus lab start linux-monitoramento-sistema
+
+# Open browser
+xdg-open http://localhost:8000
+```
+
+See [labs/girus-warmups.md](./labs/girus-warmups.md) for full guided exercises with expected outputs and validation checklists.
+
+---
+
 ## Sub-sections
 
 - [Study Plan](./study-plan/README.md)
@@ -53,3 +75,4 @@ wg --version             # WireGuard VPN
 - [Cheatsheets](./cheatsheets/)
 - [Resources](./resources/)
 - [Labs](./labs/README.md)
+- [Girus Warm-Ups](./labs/girus-warmups.md)

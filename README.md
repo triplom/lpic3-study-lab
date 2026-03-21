@@ -126,6 +126,36 @@ cat README.md
 
 ---
 
+## Girus Integration
+
+[Girus](https://github.com/badtuxx/girus-cli) is an open-source local interactive lab platform by LINUXtips. Run guided exercises locally before tackling each cert's hands-on labs.
+
+```bash
+# Start Girus cluster (if not already running)
+girus create cluster
+
+# List all available labs
+girus lab list
+
+# Launch a specific lab
+girus lab start <lab-id>
+
+# Open in browser
+xdg-open http://localhost:8000
+```
+
+| Cert | Recommended Girus Labs |
+|------|----------------------|
+| 303 Security | `linux-permissoes-arquivos`, `linux-gerenciamento-usuarios`, `linux-monitoramento-sistema` |
+| 305 Virtualization | `docker-fundamentos`, `docker-gerenciamento-containers`, `docker-compose` |
+| 300 Mixed Env | `linux-gerenciamento-usuarios`, `linux-shell-script` |
+| 306 HA & Storage | `linux-monitoramento-sistema`, `linux-gerenciamento-processos` |
+| 701 DevOps | `docker-fundamentos`, `docker-compose`, `kubernetes-fundamentos`, `kubernetes-deployments` |
+
+See each cert's `labs/girus-warmups.md` for full guided exercises.
+
+---
+
 ## Official Resources
 
 - [LPI Certification Overview](https://www.lpi.org/our-certifications/lpic-3-overview)

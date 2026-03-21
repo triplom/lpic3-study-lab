@@ -44,6 +44,34 @@ vagrant --version
 
 ---
 
+## Girus Warm-Up Labs
+
+Run these Girus exercises before the hands-on labs to build container fundamentals.
+
+```bash
+# Docker fundamentals — relevant to Topic 352 (Container Virtualization)
+girus lab start docker-fundamentos
+
+# Container lifecycle management
+girus lab start docker-gerenciamento-containers
+
+# Docker volumes and persistence
+girus lab start docker-volumes
+
+# Docker networking fundamentals
+girus lab start docker-fundamentos-redes
+
+# Docker Compose multi-service apps
+girus lab start docker-compose
+
+# Open browser
+xdg-open http://localhost:8000
+```
+
+See [labs/girus-warmups.md](./labs/girus-warmups.md) for full guided exercises with expected outputs and validation checklists.
+
+---
+
 ## Sub-sections
 
 - [Study Plan](./study-plan/README.md)
@@ -51,3 +79,4 @@ vagrant --version
 - [Cheatsheets](./cheatsheets/)
 - [Resources](./resources/)
 - [Labs](./labs/README.md)
+- [Girus Warm-Ups](./labs/girus-warmups.md)

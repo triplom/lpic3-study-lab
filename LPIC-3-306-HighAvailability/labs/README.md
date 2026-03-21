@@ -102,6 +102,48 @@ rm -rf /tmp/raidlab /mnt/raid1
 - Simulating and recovering from disk failure
 - Saving RAID config to `mdadm.conf`
 
+**Expected outputs:**
+
+```
+# /proc/mdstat after RAID 1 creation
+Personalities : [raid1]
+md10 : active raid1 loop1[0] loop2[1]
+      203776 blocks super 1.2 [2/2] [UU]
+
+# mdadm --detail /dev/md10 (excerpt)
+          State : clean
+ Active Devices : 2
+Working Devices : 2
+ Failed Devices : 0
+
+# After disk failure simulation
+          State : clean, degraded
+ Active Devices : 1
+ Failed Devices : 1
+          Array Size : 203776 (199.0 MiB 208.7 MB)
+
+# After adding new disk — rebuild progress in /proc/mdstat
+md10 : active raid1 loop1[2] loop2[1]
+       203776 blocks super 1.2 [2/1] [_U]
+       [==>..................]  recovery = 12.5% (25472/203776) finish=0.1min
+```
+
+**Validation checklist:**
+
+- [ ] `/proc/mdstat` shows `[UU]` for healthy RAID 1 (both members active)
+- [ ] `mdadm --detail /dev/md10` shows `State: clean` before failure simulation
+- [ ] After `--fail`, state changes to `degraded` and `/proc/mdstat` shows `[_U]`
+- [ ] After `--add` of replacement disk, rebuild starts automatically
+- [ ] `mdadm --detail --scan` produces output that can be saved to `mdadm.conf`
+
+**Common errors:**
+
+| Error | Cause | Fix |
+|-------|-------|-----|
+| `mdadm: loop device busy` | Loop device from previous run | `sudo losetup -d /dev/loopN` |
+| RAID creation hangs at sync | Normal — takes time on slow VMs | Use `watch cat /proc/mdstat` to monitor |
+| `mdadm: Cannot open /dev/md10` | Array not created | Check `dmesg` for errors |
+
 ---
 
 ## Lab 2 — LVM: Create, Extend, Snapshot, Restore
@@ -196,6 +238,47 @@ rm -rf /tmp/lvmlab /mnt/lvm /mnt/snap
 - Snapshot creation and read-only mounting
 - Snapshot merge/restore
 
+**Expected outputs:**
+
+```
+# pvs after pvcreate
+  PV          VG    Fmt  Attr PSize   PFree
+  /dev/loop11 labvg lvm2 a--  296.00m 296.00m
+  /dev/loop12 labvg lvm2 a--  296.00m 296.00m
+
+# lvs after lvcreate
+  LV       VG    Attr       LSize   Pool Origin ...
+  datalv   labvg -wi-a----- 400.00m
+
+# df -h after mount
+Filesystem              Size  Used Avail Use% Mounted on
+/dev/mapper/labvg-datalv 384M   28K  357M   1% /mnt/lvm
+
+# After snapshot
+  LV           VG    Attr       LSize   Pool Origin  Data%
+  datasnapshot labvg swi-a-s--- 100.00m      datalv  0.00
+  datalv       labvg owi-a----- 600.00m
+
+# After restore — changed.txt should be gone
+changed.txt NOT in snapshot — restored to snapshot state
+```
+
+**Validation checklist:**
+
+- [ ] `pvs` shows 3 physical volumes after `pvcreate`
+- [ ] `vgs` shows `labvg` with correct PE count before and after `vgextend`
+- [ ] `lvextend -r` extends both the LV and filesystem in one step (no separate `resize2fs`)
+- [ ] Snapshot mounted read-only does NOT contain `changed.txt` (file created after snapshot)
+- [ ] After `lvconvert --merge`, `changed.txt` is absent (data restored to snapshot state)
+
+**Common errors:**
+
+| Error | Cause | Fix |
+|-------|-------|-----|
+| `Can't open /dev/loopXX` | Loop device occupied | `losetup -a` to see all; detach with `losetup -d` |
+| `lvextend: Insufficient free space` | VG not extended yet | Run `vgextend labvg /dev/loop13` first |
+| Snapshot merge fails | LV still mounted | `umount /mnt/lvm` before `lvconvert --merge` |
+
 ---
 
 ## Lab 3 — S.M.A.R.T. Disk Monitoring
@@ -254,6 +337,45 @@ sudo systemctl restart smartd 2>/dev/null || sudo smartd -d onecheck || true
 - `smartctl -t short` — run self-test
 - `smartctl -l selftest` — view test log
 - Critical attributes (5=Reallocated, 197=Pending, 198=Uncorrectable)
+
+**Expected outputs:**
+
+```
+# smartctl -H /dev/sda
+smartctl 7.x.x ... [x86_64-linux-x.x.x] (local build)
+=== START OF READ SMART DATA SECTION ===
+SMART overall-health self-assessment test result: PASSED
+
+# smartctl -t short /dev/sda
+Please wait 2 minutes for test to complete.
+Test will complete after Sat Mar 21 10:02:00 2026
+
+# smartctl -l selftest /dev/sda (excerpt)
+SMART Self-test log structure revision number 1
+Num  Test_Description    Status                  Remaining  LifeTime(hours)  LBA_of_first_error
+# 1  Short offline       Completed without error       00%      1234         -
+
+# Critical attributes (healthy disk shows VALUE >> THRESH)
+  5 Reallocated_Sector_Ct   0x0033  100  100  010  ...  0
+197 Current_Pending_Sector  0x0032  100  100  000  ...  0
+198 Offline_Uncorrectable   0x0030  100  100  000  ...  0
+```
+
+**Validation checklist:**
+
+- [ ] `smartctl -H` returns `PASSED` (or explains why unsupported — e.g. virtual disk)
+- [ ] Short self-test starts without error (may return unsupported on VMs — expected)
+- [ ] `smartctl -l selftest` shows test log entry after waiting 90 seconds
+- [ ] Critical attributes 5, 197, 198 are visible in `smartctl -A` output
+- [ ] `/etc/smartd.conf` written with `DEVICESCAN` directive
+
+**Common errors:**
+
+| Error | Cause | Fix |
+|-------|-------|-----|
+| `SMART support is: Unavailable` | Virtual disk (VM/loop) | Normal on VMs; use real hardware or `-d sat` flag |
+| `Operation not permitted` | Not root | Prefix with `sudo` |
+| Short test returns immediately | Drive doesn't support it | `smartctl -c` to check supported test types |
 
 ---
 
@@ -358,6 +480,43 @@ rm -rf /tmp/halab
 - Observing failover behavior
 - HAProxy stats page
 
+**Expected outputs:**
+
+```
+# Load balancing test — alternates between backends
+Backend Server 1
+Backend Server 2
+Backend Server 1
+Backend Server 2
+Backend Server 1
+
+# haproxy -c (config validation)
+Configuration file is valid
+
+# After backend1 failure (5 requests all go to backend2)
+Backend Server 2
+Backend Server 2
+Backend Server 2
+Backend Server 2
+Backend Server 2
+```
+
+**Validation checklist:**
+
+- [ ] `haproxy -f /etc/haproxy/haproxy.cfg -c` passes validation
+- [ ] 5 test requests alternate between `Backend Server 1` and `Backend Server 2` (round-robin)
+- [ ] After killing backend1, all 5 requests return `Backend Server 2`
+- [ ] HAProxy stats page accessible at `http://localhost:8404/haproxy-stats`
+- [ ] Config `fall 3 rise 2` health check parameters are set
+
+**Common errors:**
+
+| Error | Cause | Fix |
+|-------|-------|-----|
+| `haproxy -c` fails | Config syntax error | Check indentation; `global`/`defaults` must be lowercase |
+| Port 80 permission denied | Need root for ports < 1024 | Use `sudo systemctl restart haproxy` |
+| Load balancing not alternating | Session sticky mode | Confirm `balance roundrobin` and no `cookie` stickiness |
+
 ---
 
 ## Lab 5 — iSCSI Target and Initiator (Local)
@@ -436,6 +595,48 @@ rm -f /tmp/iscsi_disk.img /mnt/iscsi 2>/dev/null
 - `iscsiadm` discovery and login
 - iSCSI as a block device for filesystems
 
+**Expected outputs:**
+
+```
+# targetcli ls (after config)
+o- / ...............................................................[...]
+  o- backstores .....................................................[...]
+  | o- block .....................................[Storage Objects: 1]
+  |   o- disk0 ...........[/dev/loop20 (500.0MiB) write-thru activated]
+  o- iscsi ......................................................[Targets: 1]
+  | o- iqn.2026-03.com.lab:target1 ........................[TPGs: 1]
+  |   o- tpg1 ......................................[no-gen-acls, no-auth]
+  |     o- acls ................................................[ACLs: 1]
+  |     | o- iqn.2026-03.com.lab:initiator1 ............[Mapped LUNs: 1]
+  |     o- luns ................................................[LUNs: 1]
+  |       o- lun0 ....................[block/disk0 (default_tg_pt_gp)]
+
+# iscsiadm -m discovery -t st -p 127.0.0.1
+127.0.0.1:3260,1 iqn.2026-03.com.lab:target1
+
+# lsblk after login (new iSCSI block device appears)
+sdb    8:16   0  500M  0 disk   (iSCSI device)
+
+# After mkfs and mount
+iSCSI storage is working!
+```
+
+**Validation checklist:**
+
+- [ ] `targetcli ls` shows target with 1 ACL and 1 LUN configured
+- [ ] `iscsiadm -m discovery` finds `iqn.2026-03.com.lab:target1` at `127.0.0.1:3260`
+- [ ] New block device appears in `lsblk` after initiator login
+- [ ] Filesystem created and mounted successfully on the iSCSI device
+- [ ] Test file written and read from iSCSI mount point
+
+**Common errors:**
+
+| Error | Cause | Fix |
+|-------|-------|-----|
+| `iscsiadm: No records found` | Discovery failed or target not listening | Check `systemctl status target` |
+| `iscsiadm: Login failed` | ACL mismatch (IQN wrong) | Verify `/etc/iscsi/initiatorname.iscsi` matches ACL exactly |
+| Block device not appearing | `iscsid` not running | `sudo systemctl start iscsid` before login |
+
 ---
 
 ## Lab 6 — GlusterFS Replicated Volume (Single Node Demo)
@@ -498,6 +699,51 @@ sudo systemctl stop glusterd
 - Peer management concept
 - Difference between distribute and replicate volumes
 
+**Expected outputs:**
+
+```
+# gluster volume info gvol1
+Volume Name: gvol1
+Type: Distribute
+Volume ID: <uuid>
+Status: Started
+Snapshot Count: 0
+Number of Bricks: 1
+Transport-type: tcp
+Bricks:
+Brick1: <hostname>:/srv/gluster/brick1
+Options Reconfigured:
+        transport.address-family: inet
+        nfs.disable: on
+
+# gluster volume status gvol1
+Status of volume: gvol1
+Gluster process                             TCP Port  RDMA Port  Online  Pid
+Brick <hostname>:/srv/gluster/brick1        49152     0          Y       <pid>
+
+# After write test
+GlusterFS is working!
+
+# gluster peer status (single node)
+Number of Peers: 0
+```
+
+**Validation checklist:**
+
+- [ ] `gluster volume info gvol1` shows `Status: Started`
+- [ ] GlusterFS volume mounted at `/mnt/gluster` without errors
+- [ ] Test file written and readable via the GlusterFS mount
+- [ ] `gluster peer status` shows 0 peers (single-node demo — expected)
+- [ ] Understand that production deployment requires `replica 2` and 2+ nodes
+
+**Common errors:**
+
+| Error | Cause | Fix |
+|-------|-------|-----|
+| `glusterd is not running` | Service not started | `sudo systemctl start glusterd` |
+| `Mount failed: transport endpoint not connected` | GlusterFS daemon stopped | `sudo systemctl status glusterd` |
+| `Volume create failed: Brick not available` | Brick directory missing | `sudo mkdir -p /srv/gluster/brick1` |
+
 ---
 
 ## Lab 7 — LVM Thin Provisioning
@@ -559,6 +805,43 @@ rm -rf /mnt/thin1 /mnt/thin2
 - Over-provisioning concept
 - `data_percent` monitoring
 - Thin volume snapshots
+
+**Expected outputs:**
+
+```
+# lvs after creating thin pool and thin volumes
+  LV         VG     Attr       LSize   Pool     Origin Data%  Meta%
+  thin1      thinvg Vwi-a-tz-- 100.00m thinpool        0.00
+  thin2      thinvg Vwi-a-tz-- 100.00m thinpool        0.00
+  thin3      thinvg Vwi-a-tz-- 100.00m thinpool        0.00
+  thinpool   thinvg twi-a-tz-- 200.00m                  0.06   10.84
+
+# After writing 50MB to thin1
+  LV       Data%
+  thin1    50.00
+  thinpool 25.12    (only the physically used space)
+
+# lvs after thin snapshot
+  LV         VG     Attr       LSize   Pool     Origin Data%
+  thin1      thinvg owi-a-tz-- 100.00m thinpool        50.00
+  thin1snap  thinvg Vwi-a-tz-- 100.00m thinpool thin1   0.00
+```
+
+**Validation checklist:**
+
+- [ ] `lvs thinvg` shows `thinpool` with `t` attribute (thin pool)
+- [ ] Three thin volumes created totaling 300MB on a 200MB pool (over-provisioned)
+- [ ] `data_percent` for `thinpool` increases after writing 50MB to `thin1`
+- [ ] Thin snapshot created with `lvcreate -s` shows `Origin: thin1`
+- [ ] `thin1` and `thin2` mount successfully as ext4 filesystems
+
+**Common errors:**
+
+| Error | Cause | Fix |
+|-------|-------|-----|
+| `Insufficient free space` on thin3 | Thin pool too small | Increase pool: `lvcreate -L 300M --thinpool` |
+| `thin1snap` creation fails | Snapshot requires thin origin | Ensure `thin1` is a thin volume (`Vwi`) not regular LV |
+| `data_percent` shows 0 after write | COW not triggered | Check if `dd` wrote to the mounted filesystem, not the raw LV |
 
 ---
 

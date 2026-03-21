@@ -92,6 +92,38 @@ sudo userdel sambauser 2>/dev/null || true
 - Guest vs authenticated shares
 - `smbclient` for testing
 
+**Expected outputs:**
+
+```
+# testparm -s (excerpt)
+Load smb config files from /etc/samba/smb.conf
+Loaded services file OK.
+Server role: ROLE_STANDALONE
+
+[public]
+        comment = Public Share (no auth)
+        guest ok = Yes
+        path = /srv/samba/public
+        read only = No
+
+# smbclient guest access
+Domain=[WORKGROUP] OS=[] Server=[]
+  .                  D        0
+  ..                 D        0
+
+# smbclient auth access
+Domain=[WORKGROUP] OS=[] Server=[]
+  .                  D        0  (empty — auth OK)
+```
+
+**Validation checklist:**
+
+- [ ] `testparm -s` exits without errors
+- [ ] Guest access to `//localhost/public` succeeds with `-N` (no password)
+- [ ] Auth access to `//localhost/private` succeeds with `-U sambauser%password`
+- [ ] File upload to public share returns no errors
+- [ ] `/var/log/samba/` contains log files after connections
+
 ---
 
 ## Lab 2 — Samba Homes Share + VFS Recycle Bin
@@ -149,6 +181,20 @@ sudo smbpasswd -x labuser 2>/dev/null || true
 - `[homes]` special share
 - VFS recycle module
 - Recycle bin parameters
+
+**Expected outputs:**
+
+```
+# smbclient homes share — after rm testfile.txt
+  .recycle           D        0
+  testfile.txt       N       XX  (file in recycle bin)
+```
+
+**Validation checklist:**
+
+- [ ] `[homes]` share appears browseable as `no` in testparm output
+- [ ] After deleting `testfile.txt`, it appears under `.recycle/` inside the share
+- [ ] `recycle:keeptree = yes` and `recycle:versions = yes` are set correctly
 
 ---
 
@@ -216,6 +262,32 @@ timedatectl show | grep -E 'NTPSynchronized|TimeUSec'
 - kinit/klist/kdestroy/kvno commands
 - Clock synchronization requirement
 - Keytab inspection
+
+**Expected outputs:**
+
+```
+# klist — no tickets
+klist: No credentials cache found (ticket cache FILE:/tmp/krb5cc_1000)
+# (expected on workstation with no KDC reachable)
+
+# kinit --help (excerpt)
+Usage: kinit [-V] [-l lifetime] [-s start_time] [-r renewable_life]
+             [-f | -F] [-p | -P] [-n] [-a] [-A] [-C] [-E]
+             [-v] [-R] [-k [-t keytab_file]] [-c cachename]
+             [-S service_name] [-T armor_ccache] [-X attribute[=value]]
+             [principal]
+
+# timedatectl (important for Kerberos 5-min skew limit)
+NTPSynchronized=yes
+```
+
+**Validation checklist:**
+
+- [ ] `/etc/krb5.conf` created with `LAB.LOCAL` realm and correct `[libdefaults]` section
+- [ ] `klist` returns "No credentials cache found" (expected — no KDC connected)
+- [ ] `kinit`, `klist`, `kdestroy`, `kvno`, `ktutil`, `kadmin` all found in PATH
+- [ ] System clock is NTP-synchronized (`timedatectl show | grep NTPSynchronized`)
+- [ ] Understands that Kerberos fails silently if clock skew > 5 minutes
 
 ---
 
@@ -301,6 +373,29 @@ cat /tmp/sssd-ad-example.conf
 - `sss_cache` usage
 - NSS integration with `getent`
 
+**Expected outputs:**
+
+```
+# getent passwd root (via SSSD files provider)
+root:x:0:0:root:/root:/bin/bash
+
+# getent group sudo
+sudo:x:27:user1,user2
+
+# sss_cache -E
+Cache flushed
+
+# /tmp/sssd-ad-example.conf — shown as reference for AD domain config
+```
+
+**Validation checklist:**
+
+- [ ] `/etc/sssd/sssd.conf` has permissions `0600` (SSSD will refuse to start otherwise)
+- [ ] `systemctl status sssd` shows active (running)
+- [ ] `getent passwd root` returns the root user line (NSS integration working)
+- [ ] `sss_cache -E` succeeds with "Cache flushed" (or no output = success)
+- [ ] AD example config written to `/tmp/sssd-ad-example.conf` with `id_provider = ad`
+
 ---
 
 ## Lab 5 — PAM Exploration and pam_mkhomedir
@@ -361,6 +456,39 @@ sudo mv /etc/pam.d/common-session.bak /etc/pam.d/common-session
 - Control flags (required/requisite/sufficient/optional)
 - pam_mkhomedir for auto home directory creation
 - pamtester for testing PAM chains
+
+**Expected outputs:**
+
+```
+# /etc/pam.d/common-auth (excerpt)
+auth    [success=1 default=ignore]      pam_unix.so nullok
+auth    requisite                       pam_deny.so
+auth    required                        pam_permit.so
+
+# Available PAM modules (excerpt)
+pam_unix.so  pam_deny.so  pam_permit.so  pam_mkhomedir.so
+pam_env.so   pam_limits.so  pam_nologin.so  pam_securetty.so
+
+# Home created after pamtester
+drwx------ 2 mkhomedir_test mkhomedir_test 4096 Mar 21 10:00 /home/mkhomedir_test
+Home created!
+```
+
+**Validation checklist:**
+
+- [ ] `/etc/pam.d/common-auth` shows a multi-line PAM stack with control flags
+- [ ] PAM modules listed in `/lib/<arch>-linux-gnu/security/` or `/lib/security/`
+- [ ] `pam_mkhomedir.so` line added to `/etc/pam.d/common-session` without error
+- [ ] `/home/mkhomedir_test` created after `pamtester login` session
+- [ ] `/etc/pam.d/common-session` restored from `.bak` after cleanup
+
+**Common errors:**
+
+| Error | Cause | Fix |
+|-------|-------|-----|
+| `pamtester: Authentication failure` | PAM chain rejects test user | Check `/etc/pam.d/login` includes `common-auth` |
+| Home not created after pamtester | `open_session` missing from pamtester args | Add `open_session` as final argument |
+| `pam_mkhomedir.so` not found | Package not installed | `sudo apt install libpam-runtime` |
 
 ---
 
@@ -425,6 +553,38 @@ sudo systemctl stop nfs-kernel-server
 - NFSv4 mounting
 - ro vs rw export options
 - root_squash behavior
+
+**Expected outputs:**
+
+```
+# exportfs -v
+/srv/nfs/shared  127.0.0.1(sync,wdelay,hide,no_subtree_check,no_root_squash,sec=sys,rw,...)
+/srv/nfs/readonly 127.0.0.1(sync,wdelay,hide,no_subtree_check,secure,ro,root_squash,...)
+
+# mount | grep nfs
+127.0.0.1:/srv/nfs/shared on /mnt/nfs-shared type nfs4 (rw,relatime,...)
+127.0.0.1:/srv/nfs/readonly on /mnt/nfs-readonly type nfs4 (ro,relatime,...)
+
+# Write to readonly
+bash: /mnt/nfs-readonly/fail.txt: Read-only file system
+Write to readonly DENIED (expected)
+```
+
+**Validation checklist:**
+
+- [ ] `exportfs -v` shows both exports with correct options
+- [ ] NFSv4 mounts visible in `mount` output with correct `rw`/`ro` flags
+- [ ] Write to `nfs-shared` succeeds (creates `fromclient.txt`)
+- [ ] Write to `nfs-readonly` fails with "Read-only file system" error
+- [ ] `nfs-kernel-server` service is `active (running)` before mounting
+
+**Common errors:**
+
+| Error | Cause | Fix |
+|-------|-------|-----|
+| `mount.nfs4: access denied` | NFS not exporting the path | Run `sudo exportfs -ra` after editing `/etc/exports` |
+| `Connection refused` | `nfs-kernel-server` not started | `sudo systemctl start nfs-kernel-server` |
+| `mount: can't find /mnt/nfs-shared` | Mount point missing | `sudo mkdir -p /mnt/nfs-shared /mnt/nfs-readonly` |
 
 ---
 
@@ -501,6 +661,49 @@ sudo systemctl stop smbd
 - Samba user account flags
 - TDB backend and file locations
 - Enabling/disabling Samba accounts
+
+**Expected outputs:**
+
+```
+# pdbedit -L -v (excerpt for alice)
+Unix username:        alice
+NT username:
+Account Flags:        [U          ]
+User SID:             S-1-5-21-...
+Primary Group SID:    S-1-5-21-...-513
+Full Name:
+Home Directory:       \\KALI\alice
+...
+
+# After smbpasswd -d alice
+Account Flags:        [DU         ]   (D = Disabled)
+
+# After smbpasswd -e alice
+Account Flags:        [U          ]   (enabled again)
+
+# After smbpasswd -x bob
+(bob removed)
+
+# TDB files
+/var/lib/samba/private/passdb.tdb
+/var/lib/samba/account_policy.tdb
+```
+
+**Validation checklist:**
+
+- [ ] `pdbedit -L` shows alice, bob, charlie after creation
+- [ ] Alice's account flags change to `[DU ]` after `smbpasswd -d`
+- [ ] Alice's account flags revert to `[U ]` after `smbpasswd -e`
+- [ ] Bob is absent from `pdbedit -L` after `smbpasswd -x bob`
+- [ ] TDB files exist at `/var/lib/samba/` (or `/var/lib/samba/private/`)
+
+**Common errors:**
+
+| Error | Cause | Fix |
+|-------|-------|-----|
+| `Failed to add entry for user` | System user doesn't exist | Create with `useradd -M` first |
+| `pdbedit -r` fails | Option not supported in old version | Use `pdbedit -u charlie --fullname "Charlie Brown"` instead |
+| `smbpasswd -L` not supported | Wrong syntax | Use `pdbedit -L` for listing |
 
 ---
 

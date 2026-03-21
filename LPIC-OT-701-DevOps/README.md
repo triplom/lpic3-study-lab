@@ -170,6 +170,40 @@ LPIC-OT-701-DevOps/
 
 ---
 
+## Girus Warm-Up Labs
+
+Run these Girus exercises before the hands-on labs to build practical skills.
+
+```bash
+# Docker fundamentals — Topic 702.1
+girus lab start docker-fundamentos
+
+# Container management — Topic 702.1
+girus lab start docker-gerenciamento-containers
+
+# Docker networking — Topic 702.1
+girus lab start docker-fundamentos-redes
+
+# Docker Compose — Topic 702.2
+girus lab start docker-compose
+
+# Kubernetes fundamentals — Topic 703.1
+girus lab start kubernetes-fundamentos
+
+# Kubernetes deployments — Topic 703.2
+girus lab start kubernetes-deployments
+
+# Kubernetes ConfigMaps and Secrets — Topic 703.2
+girus lab start kubernetes-configmaps-secrets
+
+# Open browser
+xdg-open http://localhost:8000
+```
+
+See [labs/girus-warmups.md](./labs/girus-warmups.md) for full guided exercises with expected outputs and validation checklists.
+
+---
+
 ## Recommended Study Order
 
 1. **Topic 701.3** (Git, weight 6) — foundation for everything else

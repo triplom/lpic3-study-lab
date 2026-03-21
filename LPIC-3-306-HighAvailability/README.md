@@ -27,6 +27,14 @@
 
 ---
 
+## Girus Warm-Up Labs
+
+> **No direct Girus mapping** for LPIC-3 306 — the exam covers DRBD, Pacemaker/Corosync, GlusterFS, Ceph, and iSCSI, none of which have a corresponding Girus lab.
+>
+> The 306 labs use loop devices and local packages for single-node simulation. For multi-node tools (DRBD, Ceph, Pacemaker), a 2-3 node VM cluster is recommended.
+
+---
+
 ## Sub-sections
 
 - [Study Plan](./study-plan/README.md)
