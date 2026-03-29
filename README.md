@@ -156,6 +156,17 @@ See each cert's `labs/girus-warmups.md` for full guided exercises.
 
 ---
 
+## Related Projects
+
+| Project | Relationship |
+|---------|-------------|
+| [cka-study-lab](https://github.com/triplom/cka-study-lab) | **Strongest overlap** — LPIC-3 305 Virtualization (Docker, KVM, LXC) and LPIC-OT 701 DevOps (Kubernetes, Helm, Prometheus, CI/CD) map directly to CKA domains. Study 305+701 alongside CKA for maximum coverage. |
+| [kali-hacking-lab](https://github.com/triplom/kali-hacking-lab) | **Security depth** — LPIC-3 303 Security and the hacking lab share the same toolset: `openssl`, `nmap`, `iptables`, `wireshark`, `metasploit`, `openvpn`. 303 gives the defender's theory; the hacking lab gives practical offensive application. |
+| [machine-learning-lab](https://github.com/triplom/machine-learning-lab) | **Infrastructure for AI** — LPIC-3 305 and LPIC-OT 701 cover containerising and deploying ML workloads with Docker and Kubernetes; Prometheus monitoring applies to ML model observability |
+| [python_learning](https://github.com/triplom/python_learning) | **Scripting foundation** — LPIC-OT 701 DevOps uses Python for automation, CI/CD scripting, and infrastructure tooling; Modules 04–07 of python_learning are the relevant prerequisite |
+
+---
+
 ## Official Resources
 
 - [LPI Certification Overview](https://www.lpi.org/our-certifications/lpic-3-overview)
